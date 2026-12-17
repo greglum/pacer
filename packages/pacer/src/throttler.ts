@@ -264,6 +264,12 @@ export class Throttler<TFn extends AnyFunction> {
         const timeoutDuration = wait - _timeSinceLastExecution
         this.#setState({ isPending: true })
         this.#timeoutId = setTimeout(() => {
+          this.#timeoutId = undefined
+          // Drop the call if disabled now, as setOptions does
+          if (!this.#getEnabled()) {
+            this.cancel()
+            return
+          }
           const { lastArgs } = this.store.state
           if (lastArgs !== undefined) {
             this.#execute(...lastArgs)

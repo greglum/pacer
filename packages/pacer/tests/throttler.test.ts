@@ -243,6 +243,61 @@ describe('Throttler', () => {
     expect(mockFn).toHaveBeenCalledTimes(2)
   })
 
+  it('should run trailing calls after being enabled again', () => {
+    const mockFn = vi.fn()
+    const throttler = new Throttler(mockFn, {
+      wait: 100,
+      leading: false,
+      enabled: false,
+    })
+
+    // The trailing timer fires while disabled
+    throttler.maybeExecute('while disabled')
+    vi.advanceTimersByTime(100)
+    expect(mockFn).not.toHaveBeenCalled()
+    expect(throttler.store.state.isPending).toBe(false)
+    expect(throttler.store.state.lastArgs).toBeUndefined()
+
+    // The dropped call is not run later
+    throttler.setOptions({ enabled: true })
+    throttler.flush()
+    expect(mockFn).not.toHaveBeenCalled()
+
+    throttler.maybeExecute('after enable')
+    vi.advanceTimersByTime(100)
+    expect(mockFn).toHaveBeenCalledTimes(1)
+    expect(mockFn).toHaveBeenCalledWith('after enable')
+  })
+
+  it('should run trailing calls after an enabled function returns true again', () => {
+    const mockFn = vi.fn()
+    let enabled = true
+    const throttler = new Throttler(mockFn, {
+      wait: 100,
+      leading: false,
+      enabled: () => enabled,
+    })
+
+    // Disabled when the trailing timer fires
+    throttler.maybeExecute('first')
+    enabled = false
+    vi.advanceTimersByTime(100)
+    expect(mockFn).not.toHaveBeenCalled()
+    expect(throttler.store.state.isPending).toBe(false)
+    expect(throttler.store.state.lastArgs).toBeUndefined()
+    expect(throttler.store.state.status).toBe('disabled')
+
+    // The dropped call is not run later
+    enabled = true
+    throttler.flush()
+    expect(mockFn).not.toHaveBeenCalled()
+
+    throttler.maybeExecute('second')
+    vi.advanceTimersByTime(100)
+    expect(mockFn).toHaveBeenCalledTimes(1)
+    expect(mockFn).toHaveBeenCalledWith('second')
+  })
+
   describe('Flush Method', () => {
     it('should execute pending function immediately', () => {
       const mockFn = vi.fn()
