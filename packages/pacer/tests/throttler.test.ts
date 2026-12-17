@@ -255,8 +255,14 @@ describe('Throttler', () => {
     throttler.maybeExecute('while disabled')
     vi.advanceTimersByTime(100)
     expect(mockFn).not.toHaveBeenCalled()
+    expect(throttler.store.state.isPending).toBe(false)
+    expect(throttler.store.state.lastArgs).toBeUndefined()
 
+    // The dropped call is not run later
     throttler.setOptions({ enabled: true })
+    throttler.flush()
+    expect(mockFn).not.toHaveBeenCalled()
+
     throttler.maybeExecute('after enable')
     vi.advanceTimersByTime(100)
     expect(mockFn).toHaveBeenCalledTimes(1)
@@ -277,8 +283,15 @@ describe('Throttler', () => {
     enabled = false
     vi.advanceTimersByTime(100)
     expect(mockFn).not.toHaveBeenCalled()
+    expect(throttler.store.state.isPending).toBe(false)
+    expect(throttler.store.state.lastArgs).toBeUndefined()
+    expect(throttler.store.state.status).toBe('disabled')
 
+    // The dropped call is not run later
     enabled = true
+    throttler.flush()
+    expect(mockFn).not.toHaveBeenCalled()
+
     throttler.maybeExecute('second')
     vi.advanceTimersByTime(100)
     expect(mockFn).toHaveBeenCalledTimes(1)
