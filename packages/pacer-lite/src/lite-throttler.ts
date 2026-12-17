@@ -108,7 +108,10 @@ export class LiteThrottler<TFn extends AnyFunction> {
 
       // Set up trailing execution if not already scheduled
       if (!this.timeoutId && this.options.trailing) {
-        const timeoutDuration = this.options.wait - timeSinceLastExecution
+        // Wait the full period when nothing has executed yet
+        const timeoutDuration = this.lastExecutionTime
+          ? this.options.wait - timeSinceLastExecution
+          : this.options.wait
         this.isPending = true
         this.timeoutId = setTimeout(() => {
           if (this.lastArgs !== undefined) {

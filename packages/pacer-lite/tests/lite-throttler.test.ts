@@ -114,7 +114,10 @@ describe('LiteThrottler', () => {
       throttler.maybeExecute('test')
       expect(mockFn).not.toHaveBeenCalled()
 
-      vi.advanceTimersByTime(100)
+      vi.advanceTimersByTime(99)
+      expect(mockFn).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(1)
       expect(mockFn).toHaveBeenCalledTimes(1)
       expect(mockFn).toHaveBeenCalledWith('test')
     })
