@@ -264,6 +264,7 @@ export class Throttler<TFn extends AnyFunction> {
         const timeoutDuration = wait - _timeSinceLastExecution
         this.#setState({ isPending: true })
         this.#timeoutId = setTimeout(() => {
+          this.#timeoutId = undefined
           const { lastArgs } = this.store.state
           if (lastArgs !== undefined) {
             this.#execute(...lastArgs)

@@ -243,6 +243,48 @@ describe('Throttler', () => {
     expect(mockFn).toHaveBeenCalledTimes(2)
   })
 
+  it('should run trailing calls after being enabled again', () => {
+    const mockFn = vi.fn()
+    const throttler = new Throttler(mockFn, {
+      wait: 100,
+      leading: false,
+      enabled: false,
+    })
+
+    // The trailing timer fires while disabled
+    throttler.maybeExecute('while disabled')
+    vi.advanceTimersByTime(100)
+    expect(mockFn).not.toHaveBeenCalled()
+
+    throttler.setOptions({ enabled: true })
+    throttler.maybeExecute('after enable')
+    vi.advanceTimersByTime(100)
+    expect(mockFn).toHaveBeenCalledTimes(1)
+    expect(mockFn).toHaveBeenCalledWith('after enable')
+  })
+
+  it('should run trailing calls after an enabled function returns true again', () => {
+    const mockFn = vi.fn()
+    let enabled = true
+    const throttler = new Throttler(mockFn, {
+      wait: 100,
+      leading: false,
+      enabled: () => enabled,
+    })
+
+    // Disabled when the trailing timer fires
+    throttler.maybeExecute('first')
+    enabled = false
+    vi.advanceTimersByTime(100)
+    expect(mockFn).not.toHaveBeenCalled()
+
+    enabled = true
+    throttler.maybeExecute('second')
+    vi.advanceTimersByTime(100)
+    expect(mockFn).toHaveBeenCalledTimes(1)
+    expect(mockFn).toHaveBeenCalledWith('second')
+  })
+
   describe('Flush Method', () => {
     it('should execute pending function immediately', () => {
       const mockFn = vi.fn()
